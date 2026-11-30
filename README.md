@@ -6,6 +6,8 @@
 
 纯前端，没有任何网络请求，也不存进度：刷新页面就是从第一关重新开始。没有声音。
 
+线上地址：<https://fruit-puzzle.dengjiabei.cn/>
+
 ## 运行
 
 ```bash
@@ -14,6 +16,7 @@ npm run dev      # 开发，默认 http://localhost:5173
 npm run build    # 打包到 dist/，静态文件可直接部署
 npm test         # 规则测试
 npm run fruits   # 把 art/ 里抠好的原图重新导出成游戏用的 WebP（见「换图」）
+npm run deploy   # 打包并发布到 Cloudflare（见「部署」）
 ```
 
 ## 怎么玩
@@ -117,6 +120,22 @@ npm run fruits   # 把 art/ 里抠好的原图重新导出成游戏用的 WebP�
 要加一关：在 `scripts/prepare-fruits.mjs` 的 `FRUITS` 和 `src/game/levels.ts` 的 `LEVELS` 里各加一项，按画出来的面积插到合适的位置，
 `pieces`、`size` 按上面的表类推——排错了位置或者碎片大小差太多，`npm test` 会指出来。
 
+## 部署
+
+托管在 Cloudflare，按 Workers 静态资源的方式发布：没有 Worker 代码，只是把 `dist/` 里的文件原样发出去。配置在 `wrangler.jsonc`。
+
+```bash
+npx wrangler login   # 只在这台机器第一次用时需要
+npm run deploy       # 先 build，再 wrangler deploy
+```
+
+- 自定义域名 `fruit-puzzle.dengjiabei.cn` 写在 `wrangler.jsonc` 的 `routes` 里（`custom_domain: true`）。`dengjiabei.cn` 就在同一个 Cloudflare 账号下，
+  DNS 记录和证书在第一次发布时由 Cloudflare 自动建好，不用去控制台点。
+- 在控制台的 Workers & Pages 里它是一个叫 `fruit-puzzle` 的 Worker，不是 Pages 项目：现在的 wrangler 新建 Pages 项目时会转到这条路上
+  （`wrangler pages project create` 提示旧版 Pages 需要加 `--force`），而且这样自定义域名可以一并配好。
+- `public/_headers` 让打包出来的 JS / CSS（文件名带内容哈希）长期缓存；水果图和首页每次都向服务器确认有没有更新。
+- 刚建好域名的头半小时，个别网络的 DNS 可能还记着「这个域名不存在」，过一会儿就好。
+
 ## 技术选型
 
 和 `calendar-puzzle` 一套：
@@ -128,6 +147,7 @@ npm run fruits   # 把 art/ 里抠好的原图重新导出成游戏用的 WebP�
   不靠浏览器（画布在浏览器眼里是个矩形，透明的地方也会挡住下面的碎片）。鼠标、触屏是同一套代码。
 - **zustand** 管理棋局状态；规则部分（切片、拼合、边界、撒落、布局）都是纯函数，单独测试。
 - **sharp**（仅开发依赖）：`npm run fruits` 导出图片时用。
+- **wrangler**（仅开发依赖）：`npm run deploy` 发布到 Cloudflare 时用。
 
 ## 目录
 
@@ -136,6 +156,7 @@ art/               抠好的原图（透明 PNG，不进 git）
 public/fruits/     游戏用的水果图（WebP），和顶栏那排小图（*.thumb.webp）
 scripts/
   prepare-fruits.mjs   art/ → public/fruits/
+wrangler.jsonc     Cloudflare 的发布配置
 src/
   game/            规则与数据（纯 TypeScript，有测试）
     levels.ts        十四关：图片、碎片数、大小
