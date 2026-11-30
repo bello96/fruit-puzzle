@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { boxesMeet, tableBox, type Box } from './geometry.ts'
-import { layoutFor } from './layout.ts'
+import { layoutFor, lookFor } from './layout.ts'
 import { LEVELS, cutGrid, drawnArea } from './levels.ts'
 import { anchorOf, joins, type Lying } from './merge.ts'
 import { rngFrom } from './rng.ts'
@@ -178,5 +178,41 @@ describe('layoutFor', () => {
     expect(reach).toBeGreaterThanOrEqual(10)
     expect(reach).toBeLessThanOrEqual(26)
     expect(layoutFor(level, area, roomOf(300, 420)).reach).toBe(10)
+  })
+})
+
+describe('lookFor', () => {
+  it('keeps a plate round the fruit and a margin round the plate, both wider in a larger window', () => {
+    expect(lookFor(680, 1480, { width: 390, height: 844 }, 2)).toMatchObject({ margin: expect.closeTo(15.6), border: expect.closeTo(23.4) })
+    expect(lookFor(680, 1480, { width: 1366, height: 768 }, 1)).toMatchObject({ margin: expect.closeTo(30.72), border: expect.closeTo(46.08) })
+    expect(lookFor(680, 1480, { width: 2560, height: 1440 }, 1)).toMatchObject({ margin: 40, border: 56 })
+    expect(lookFor(680, 1480, { width: 200, height: 200 }, 1)).toMatchObject({ margin: 12, border: 22 })
+  })
+
+  it('draws a tall fruit in a narrow window as wide as the window lets it be', () => {
+    // 390 across, less 15.6 + 23.4 on either side, leaves 312 for a picture 680 across.
+    const { scale } = lookFor(680, 1480, { width: 390, height: 844 }, 2)
+    expect(scale).toBeCloseTo(312 / 680)
+    expect(scale * 1480 + 2 * (15.6 + 23.4)).toBeLessThan(844)
+  })
+
+  it('draws a fruit in a wide window as tall as the window lets it be', () => {
+    // 768 down, less 30.72 + 46.08 above and below, leaves 614.4 for a picture 1600 down.
+    expect(lookFor(1569, 1600, { width: 1366, height: 768 }, 1).scale).toBeCloseTo(614.4 / 1600)
+  })
+
+  it('never draws it more than 720 px long, however large the window', () => {
+    const { scale } = lookFor(1569, 1600, { width: 2560, height: 1440 }, 1)
+    expect(scale * 1600).toBeCloseTo(720)
+  })
+
+  it('does not blow a small picture up past a quarter over the pixels it has', () => {
+    // On a screen of two pixels to the px, 900 picture px are sharp up to 450 px, and pass up to 562.5.
+    const { scale } = lookFor(700, 900, { width: 1920, height: 1080 }, 2)
+    expect(scale * 900).toBeCloseTo(562.5)
+  })
+
+  it('still draws something in a window with no room for it', () => {
+    expect(lookFor(700, 900, { width: 60, height: 60 }, 1).scale).toBeGreaterThan(0)
   })
 })

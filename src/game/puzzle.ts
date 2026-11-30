@@ -92,10 +92,11 @@ export function pieceAt(puzzle: Puzzle, q: Point, hold = HOLD): number {
 }
 
 /**
- * The outline of some pieces taken together: the cut lines between two of them are left out, so
- * what is left runs round the whole group. Closed loops of x, y, x, y… in picture px.
+ * Every stretch of the outlines of some pieces, from one corner point of the cut to the next, as
+ * the number of the pair: start × the number of points + end. A stretch that two of the pieces
+ * share is there both ways round, once for each of them.
  */
-export function outlineOf(puzzle: Puzzle, ids: readonly number[]): Float32Array[] {
+function stretchesOf(puzzle: Puzzle, ids: readonly number[]): Set<number> {
   const points = puzzle.px.length
   const edges = new Set<number>()
   for (const id of ids) {
@@ -103,6 +104,16 @@ export function outlineOf(puzzle: Puzzle, ids: readonly number[]): Float32Array[
       for (let k = 0; k < loop.length; k++) edges.add(loop[k] * points + loop[(k + 1) % loop.length])
     }
   }
+  return edges
+}
+
+/**
+ * The outline of some pieces taken together: the cut lines between two of them are left out, so
+ * what is left runs round the whole group. Closed loops of x, y, x, y… in picture px.
+ */
+export function outlineOf(puzzle: Puzzle, ids: readonly number[]): Float32Array[] {
+  const points = puzzle.px.length
+  const edges = stretchesOf(puzzle, ids)
   const starts: number[] = []
   const ends: number[] = []
   for (const key of edges) {
@@ -121,6 +132,23 @@ export function outlineOf(puzzle: Puzzle, ids: readonly number[]): Float32Array[
     })
     return xy
   })
+}
+
+/**
+ * The seams of some pieces taken together: the cut lines between two of them, which `outlineOf`
+ * leaves out. Every stretch once, as the x, y, x, y of its two ends, in picture px.
+ */
+export function seamsOf(puzzle: Puzzle, ids: readonly number[]): Float32Array {
+  const points = puzzle.px.length
+  const edges = stretchesOf(puzzle, ids)
+  const ends: number[] = []
+  for (const key of edges) {
+    const a = Math.floor(key / points)
+    const b = key % points
+    // There both ways round, once for the piece on either side: taken the one time it runs upwards in number.
+    if (a < b && edges.has(b * points + a)) ends.push(puzzle.px[a], puzzle.py[a], puzzle.px[b], puzzle.py[b])
+  }
+  return Float32Array.from(ends)
 }
 
 /** The box round what shows of some pieces taken together. */

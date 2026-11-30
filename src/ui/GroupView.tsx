@@ -1,7 +1,7 @@
 import { animate, m, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls, type ValueAnimationTransition } from 'motion/react'
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Point } from '../game/geometry.ts'
-import { outlineOf, type Puzzle } from '../game/puzzle.ts'
+import { outlineOf, seamsOf, type Puzzle } from '../game/puzzle.ts'
 import { useGame, type Fruit, type Group } from '../state/store.ts'
 import { HELD, HELD_AT, LYING, LYING_AT, paintFace, paintShadow, type Placed } from './paint.ts'
 
@@ -127,7 +127,7 @@ function Body({ group: g, z, fruit, puzzle, scale, flat, dpr }: BodyProps) {
   const held = useRef<HTMLCanvasElement>(null)
   const [placed, setPlaced] = useState<{ face: Placed; lying: Placed; held: Placed } | null>(null)
   useLayoutEffect(() => {
-    const at = paintFace(face.current!, fruit.image, outlineOf(puzzle, g.pieces), g.box, drawnAt * dpr, dpr)
+    const at = paintFace(face.current!, fruit.image, outlineOf(puzzle, g.pieces), g.box, drawnAt * dpr, dpr, seamsOf(puzzle, g.pieces))
     setPlaced({
       face: at,
       lying: paintShadow(lying.current!, face.current!, at, dpr, LYING, 1),

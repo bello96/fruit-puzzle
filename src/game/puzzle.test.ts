@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Level } from './levels.ts'
-import { boxOf, makePuzzle, outlineOf, pieceAt } from './puzzle.ts'
+import { boxOf, makePuzzle, outlineOf, pieceAt, seamsOf } from './puzzle.ts'
 import { round } from './testing/shapes.ts'
 
 const level: Level = { id: 'test', name: '测试', file: 'test.webp', width: 600, height: 500, solid: 0.78, pieces: 10, size: 0.5 }
@@ -72,5 +72,57 @@ describe('a puzzle', () => {
     )
     expect(whole).toHaveLength(1)
     expect(areaOf(whole[0])).toBeGreaterThan(puzzle.area)
+  })
+})
+
+describe('the seams of pieces put together', () => {
+  /** How many stretches there are in some outlines: as many as points, every loop being closed. */
+  const stretches = (loops: Float32Array[]) => loops.reduce((sum, loop) => sum + loop.length / 2, 0)
+  /** The points of some outlines, as text, to look a point up in. */
+  const pointsOf = (loops: Float32Array[]) => {
+    const points = new Set<string>()
+    for (const loop of loops) for (let k = 0; k < loop.length; k += 2) points.add(`${loop[k]},${loop[k + 1]}`)
+    return points
+  }
+  const a = puzzle.pieces[0]
+  const b = puzzle.pieces[a.neighbours[0]]
+
+  it('are none for a piece on its own', () => {
+    for (const p of puzzle.pieces) expect(seamsOf(puzzle, [p.id])).toHaveLength(0)
+  })
+
+  it('are the cut line between two neighbours: every stretch the outline of the two together leaves out, once', () => {
+    const seam = seamsOf(puzzle, [a.id, b.id])
+    // Each of the two has the cut line in its own outline; the outline of both has it in neither.
+    const left = stretches(outlineOf(puzzle, [a.id])) + stretches(outlineOf(puzzle, [b.id])) - stretches(outlineOf(puzzle, [a.id, b.id]))
+    expect(left).toBeGreaterThan(0)
+    expect(seam.length / 4).toBe(left / 2)
+  })
+
+  it('run along points that both pieces have in their outlines', () => {
+    const seam = seamsOf(puzzle, [a.id, b.id])
+    const one = pointsOf(outlineOf(puzzle, [a.id]))
+    const other = pointsOf(outlineOf(puzzle, [b.id]))
+    let long = 0
+    for (let k = 0; k < seam.length; k += 4) {
+      for (const end of [`${seam[k]},${seam[k + 1]}`, `${seam[k + 2]},${seam[k + 3]}`]) {
+        expect(one.has(end)).toBe(true)
+        expect(other.has(end)).toBe(true)
+      }
+      long += Math.hypot(seam[k + 2] - seam[k], seam[k + 3] - seam[k + 1])
+    }
+    // A cut between two of ten pieces of a fruit 600 px across is a good many px long.
+    expect(long).toBeGreaterThan(40)
+  })
+
+  it('are none between two pieces that are not neighbours', () => {
+    const far = puzzle.pieces.find((p) => p.id !== a.id && !a.neighbours.includes(p.id))!
+    expect(seamsOf(puzzle, [a.id, far.id])).toHaveLength(0)
+  })
+
+  it('are every cut in the fruit, once each, when all the pieces are together', () => {
+    const all = puzzle.pieces.map((p) => p.id)
+    const apart = puzzle.pieces.reduce((sum, p) => sum + stretches(outlineOf(puzzle, [p.id])), 0)
+    expect(seamsOf(puzzle, all).length / 4).toBe((apart - stretches(outlineOf(puzzle, all))) / 2)
   })
 })

@@ -9,6 +9,7 @@ import { Finish } from './Finish.tsx'
 import { loadFruit } from './fruit.ts'
 import { FLIGHT, GroupView, hands } from './GroupView.tsx'
 import { LevelBar } from './LevelBar.tsx'
+import { Look } from './Look.tsx'
 import { WholeShadow } from './WholeShadow.tsx'
 
 /** The tray's wall: pieces keep this far in from its rim, in px. */
@@ -65,6 +66,8 @@ export function Table() {
   // In a fixed order: the pile is stacked by z-index, so bringing a group to the top moves nothing in the page.
   const ids = useGame(useShallow((s) => Object.keys(s.groups).map(Number)))
   const [failed, setFailed] = useState(false)
+  /** Is the fruit being looked at whole, over the table? */
+  const [looking, setLooking] = useState(false)
 
   // The room for pieces: the tray inside its wall, below the row of levels.
   useLayoutEffect(() => {
@@ -89,6 +92,7 @@ export function Table() {
   useEffect(() => {
     let wanted = true
     setFailed(false)
+    setLooking(false)
     loadFruit(LEVELS[level]).then(
       (fruit) => wanted && useGame.getState().begin(fruit),
       () => wanted && setFailed(true),
@@ -203,7 +207,8 @@ export function Table() {
         onLostPointerCapture={(e) => end(e, false)}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <LevelBar ref={bar} />
+        {/* There is nothing to look at until the fruit has come and been cut. */}
+        <LevelBar ref={bar} onLook={() => setLooking(useGame.getState().puzzle !== null)} />
         {(phase === 'whole' || phase === 'dealing') && <WholeShadow key={game} dpr={dpr} />}
         {ready && ids.map((id) => <GroupView key={`${game}:${id}`} id={id} dpr={dpr} />)}
         {phase === 'done' && <Finish key={game} />}
@@ -213,6 +218,8 @@ export function Table() {
           </p>
         )}
       </div>
+      {/* Outside the tray: what is done to it is not for the pieces lying under it. */}
+      {looking && ready && <Look dpr={dpr} onClose={() => setLooking(false)} />}
     </div>
   )
 }

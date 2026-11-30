@@ -27,8 +27,10 @@ const SLIDE = 0.3
  * The row never wraps. Where the tray is too narrow for all of it, an arrow at either end turns it
  * to the levels before and after, a trayful at a time; it can also be scrolled as any row can, by a
  * finger or a trackpad. The level being played is brought into view whenever it changes.
+ *
+ * A click on the fruit of the level being played asks for a look at it whole (`onLook`).
  */
-export function LevelBar({ ref }: { ref?: Ref<HTMLElement> }) {
+export function LevelBar({ onLook, ref }: { onLook: () => void; ref?: Ref<HTMLElement> }) {
   const level = useGame((s) => s.level)
   const finished = useGame((s) => s.finished)
   const open = useGame((s) => s.open)
@@ -56,6 +58,9 @@ export function LevelBar({ ref }: { ref?: Ref<HTMLElement> }) {
     const next = fits ? null : { back: at(el) > 0.5, on: at(el) < end - 0.5 }
     setTurns((was) => ((was === null) === (next === null) && was?.back === next?.back && was?.on === next?.on ? was : next))
     setRoom(Math.round(across))
+    // How far there is still to scroll each way, as the row is now: what is cut off at an end fades out by that (see .levels-view).
+    el.style.setProperty('--back', `${Math.max(0, el.scrollLeft)}px`)
+    el.style.setProperty('--on', `${Math.max(0, end - el.scrollLeft)}px`)
   }, [])
 
   useLayoutEffect(() => {
@@ -73,11 +78,17 @@ export function LevelBar({ ref }: { ref?: Ref<HTMLElement> }) {
 
   /** What is in view of the row once it is where it is going, and where each level is, all in px along the row. */
   const lie = (el: HTMLElement): { inset: number; seen: Span; places: Span[] } => {
-    const inset = parseFloat(getComputedStyle(el).paddingLeft)
+    const style = getComputedStyle(el)
+    const inset = parseFloat(style.paddingLeft)
+    // The end of the row fades over this much of a level standing at it: the space inside the level's edge, with nothing in it.
+    const faded = Math.max(0, parseFloat(style.getPropertyValue('--fade')) - inset)
     const box = el.getBoundingClientRect()
     const places = Array.from(el.querySelectorAll('.level'), (tab) => {
       const r = tab.getBoundingClientRect()
-      return { left: r.left - box.left + el.scrollLeft, right: r.right - box.left + el.scrollLeft }
+      // The figure by the name of the level being played hangs out past the level's own edge: it is to stand clear of the fade too.
+      const figure = tab.querySelector('.level-count')?.getBoundingClientRect()
+      const right = figure ? Math.max(r.right, figure.right + faded) : r.right
+      return { left: r.left - box.left + el.scrollLeft, right: right - box.left + el.scrollLeft }
     })
     return { inset, seen: { left: at(el) + inset, right: at(el) + el.clientWidth - inset }, places }
   }
@@ -168,16 +179,22 @@ export function LevelBar({ ref }: { ref?: Ref<HTMLElement> }) {
                 type="button"
                 className="level"
                 aria-current={i === level ? 'step' : undefined}
+                aria-haspopup={i === level ? 'dialog' : undefined}
                 title={`${l.name}　${l.pieces} 块`}
-                onClick={() => {
+                onClick={(e) => {
                   if (i !== level) open(i)
+                  // The level being played: a click on its fruit, or choosing it from the keyboard, shows the fruit whole.
+                  else if (e.detail === 0 || (e.target as Element).closest('.level-fruit')) onLook()
                 }}
               >
                 {/* The picture's shape is said beforehand, so that the row is as long before the pictures come as after. */}
                 <img className="level-fruit" src={thumbOf(l)} width={l.width} height={l.height} alt="" draggable={false} />
                 <span className="level-words">
-                  <span className="level-name">{l.name}</span>
-                  {i === level && <span className="level-count">{l.pieces} 块</span>}
+                  <span className="level-name">
+                    {l.name}
+                    {/* How many pieces: a small figure at the top right corner of the name, taking no room in the row. */}
+                    {i === level && <sup className="level-count">{l.pieces}</sup>}
+                  </span>
                   {finished.includes(l.id) && (
                     <span className="level-done" role="img" aria-label="已拼好">
                       <svg viewBox="0 0 12 12" aria-hidden="true">
