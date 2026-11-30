@@ -7,7 +7,7 @@ import { intoRoom } from '../game/room.ts'
 import { useGame } from '../state/store.ts'
 import { Finish } from './Finish.tsx'
 import { loadFruit } from './fruit.ts'
-import { GroupView, hands } from './GroupView.tsx'
+import { FLIGHT, GroupView, hands } from './GroupView.tsx'
 import { LevelBar } from './LevelBar.tsx'
 import { WholeShadow } from './WholeShadow.tsx'
 
@@ -15,8 +15,6 @@ import { WholeShadow } from './WholeShadow.tsx'
 const WALL = 22
 /** How long the whole fruit lies there before its pieces are thrown, in ms. */
 const LOOK = 650
-/** How long the throw takes at most, in ms. */
-const THROW = 1500
 
 /** A press on a group, from pointer down to pointer up: a click if it never moved, a drag if it did. */
 interface Session {
@@ -107,7 +105,9 @@ export function Table() {
       return () => clearTimeout(timer)
     }
     if (phase === 'dealing') {
-      const timer = setTimeout(() => useGame.getState().dealt(), reduced ? 0 : THROW)
+      // They leave one after another: play begins when the last to leave has been set down.
+      const leaving = Object.values(useGame.getState().groups).map((g) => (g.motion.kind === 'deal' ? g.motion.delay : 0))
+      const timer = setTimeout(() => useGame.getState().dealt(), reduced ? 0 : Math.max(0, ...leaving) * 1000 + FLIGHT)
       return () => clearTimeout(timer)
     }
   }, [phase, game, reduced])

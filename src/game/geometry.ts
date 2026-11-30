@@ -14,8 +14,9 @@ export interface Box {
 /**
  * Where a group of pieces lies on the table. Every piece keeps its place in the fruit's picture, so a
  * group is placed by saying where the middle of the whole picture would be (x, y, in table px) and
- * how many quarter turns it has been given, clockwise as seen on screen. `rot` only ever grows, so
- * that a turn is always animated the same way round; what matters to the rules is rot mod 4.
+ * how many quarter turns it has been given, clockwise as seen on screen. A turn by the player always
+ * adds to `rot`, so that it is always animated the same way round; only the throw at the start of a
+ * game may turn a piece back, a quarter turn below nought. What matters to the rules is rot mod 4.
  */
 export interface Pose {
   x: number

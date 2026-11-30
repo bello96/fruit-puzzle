@@ -93,6 +93,18 @@ describe('a new game', () => {
     expect(game().phase).toBe('playing')
   })
 
+  it('turns each piece the short way round to how it is to lie: never more than half a turn', () => {
+    const turns = new Set<number>()
+    for (let again = 0; again < 20; again++) {
+      game().open(0)
+      game().begin(fruit())
+      game().deal()
+      for (const g of groups()) turns.add(g.rot)
+    }
+    // A hundred pieces in all, so every way of lying has come up: a quarter turn back is got to by turning back.
+    expect([...turns].sort((a, b) => a - b)).toEqual([-1, 0, 1, 2])
+  })
+
   it('is another cut and another scatter each time', () => {
     const first = game().puzzle!.seed
     game().open(0)

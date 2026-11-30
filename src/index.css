@@ -115,32 +115,102 @@ body {
   }
 }
 
-/* The levels, painted along the top of the tray. Only the buttons take the pointer. */
+/*
+ * The levels, painted in one row along the top of the tray. Only the buttons take the pointer, and,
+ * where there are more levels than fit, the row itself, so that it can be scrolled.
+ */
 .levels {
+  /* The writing's size, and the fruit's that goes with it: half as tall again. */
+  --name: 20px;
+  --fruit: 30px;
+  /* What the row keeps clear round itself, so that the ring round a level in focus is not cut off. */
+  --ring: 6px;
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
   z-index: 2000;
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--ring) + 2px);
   padding: 18px 34px 6px;
   pointer-events: none;
 }
 
+/* The row never wraps: what does not fit is scrolled to, with no bar to show for it. */
+.levels-view {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: calc(-1 * var(--ring));
+  padding: var(--ring);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.levels-view::-webkit-scrollbar {
+  display: none;
+}
+
+.levels[data-turns] .levels-view {
+  pointer-events: auto;
+}
+
 .levels ol {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0 2px;
+  gap: 2px;
+  width: max-content;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* An arrow at either end of a row too long for the tray: on to the levels after, back to those before. */
+.levels-turn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--color-wash);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color 160ms,
+    background-color 160ms,
+    opacity 160ms;
+}
+
+.levels-turn svg {
+  display: block;
+  width: 9px;
+  height: 16px;
+}
+
+/* Only under a mouse: after a finger's tap the arrow would stay lit. */
+@media (hover: hover) {
+  .levels-turn:hover:enabled {
+    background-color: rgb(36 69 143 / 0.07);
+    color: var(--color-cobalt);
+  }
+}
+
+/* Nothing further that way. */
+.levels-turn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* The fruit and the writing stand on one line: the name's baseline. */
 .level {
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   gap: 6px;
-  padding: 5px 9px 6px 7px;
+  padding: 6px 10px 8px 8px;
   border: 0;
   border-radius: 14px;
   background: none;
@@ -154,16 +224,21 @@ body {
     background-color 160ms;
 }
 
-/* The fruits stand on one line, so that each is seen to be larger than the last. */
+/*
+ * Every fruit is as tall as the next, however large it is in the game; a wide one is drawn smaller
+ * rather than let to sprawl. Its foot is set a little below the baseline, where the strokes of
+ * the characters end: they are not letters, and reach lower than the line letters sit on.
+ */
 .level-fruit {
-  display: flex;
-  align-items: flex-end;
-  height: 46px;
-}
-
-.level-fruit img {
+  position: relative;
+  top: 2px;
   display: block;
+  flex: none;
   width: auto;
+  max-width: calc(var(--fruit) * 1.2);
+  height: var(--fruit);
+  object-fit: contain;
+  object-position: 50% 100%;
   opacity: 0.62;
   filter: saturate(0.7);
   transition:
@@ -175,13 +250,12 @@ body {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding-bottom: 11px;
 }
 
 .level-name {
   position: relative;
   font-family: var(--font-brush);
-  font-size: 20px;
+  font-size: var(--name);
   line-height: 1;
   white-space: nowrap;
 }
@@ -212,8 +286,8 @@ body {
   color: var(--color-cobalt);
 }
 
-.level:hover .level-fruit img,
-.level[aria-current] .level-fruit img {
+.level:hover .level-fruit,
+.level[aria-current] .level-fruit {
   opacity: 1;
   filter: none;
 }
@@ -231,7 +305,7 @@ body {
   content: '';
   position: absolute;
   right: -3px;
-  bottom: -7px;
+  bottom: -5px;
   left: -3px;
   height: 3px;
   border-radius: 3px 2px 3px 1px;
@@ -368,36 +442,18 @@ body {
   }
 
   .levels {
+    --name: 17px;
+    --fruit: 26px;
     padding: 14px 18px 6px;
-  }
-
-  .levels ol {
-    gap: 0 2px;
   }
 
   .level {
     gap: 5px;
-    padding: 4px 7px 5px 5px;
-  }
-
-  .level-fruit {
-    height: 34px;
-  }
-
-  .level-fruit img {
-    max-height: 34px;
-  }
-
-  .level-name {
-    font-size: 17px;
+    padding: 5px 8px 8px 6px;
   }
 
   .level-count {
     display: none;
-  }
-
-  .level-words {
-    padding-bottom: 8px;
   }
 }
 

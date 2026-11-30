@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Mask } from '../game/cut.ts'
-import { boxesMeet, tableBox, toPicture, toTable, turnAbout, turnBox, unionBox, type Box, type Point, type Pose } from '../game/geometry.ts'
+import { boxesMeet, mod, tableBox, toPicture, toTable, turnAbout, turnBox, unionBox, type Box, type Point, type Pose } from '../game/geometry.ts'
 import { layoutFor, type Layout } from '../game/layout.ts'
 import { LEVELS, type Level } from '../game/levels.ts'
 import { anchorOf, joins } from '../game/merge.ts'
@@ -147,6 +147,12 @@ const TOO_SMALL = 120
 /** The nearest way of lying upright: the whole number of full turns closest to where it is. */
 const upright = (rot: number): number => Math.round(rot / 4) * 4
 
+/** The quarter turns that lay a group as `to` would, got to from `from` the short way round: a quarter turn back, not three on. */
+function shortWay(from: number, to: number): number {
+  const on = mod(to - from, 4)
+  return from + (on > 2 ? on - 4 : on)
+}
+
 export const useGame = create<Store>()((set, get) => {
   /** Cut the fruit and lay it, whole, in the middle of the table. Needs both the picture and the room. */
   const start = () => {
@@ -264,7 +270,9 @@ export const useGame = create<Store>()((set, get) => {
       )
       const next: Record<number, Group> = {}
       turnOf.forEach((id, k) => {
-        next[id] = { ...groups[id], ...put(spots[id], groups[id].box, layout), motion: { kind: 'deal', delay: k * Math.min(0.03, 0.6 / turnOf.length) } }
+        const g = groups[id]
+        const lie = { ...spots[id], rot: shortWay(g.rot, spots[id].rot) }
+        next[id] = { ...g, ...put(lie, g.box, layout), motion: { kind: 'deal', delay: k * Math.min(0.03, 0.6 / turnOf.length) } }
       })
       set({ groups: next, order: turnOf, phase: 'dealing' })
     },

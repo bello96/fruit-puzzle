@@ -8,6 +8,13 @@ import { HELD, HELD_AT, LYING, LYING_AT, paintFace, paintShadow, type Placed } f
 const SETTLE: ValueAnimationTransition<number> = { type: 'spring', stiffness: 520, damping: 38 }
 const SWING: ValueAnimationTransition<number> = { type: 'spring', stiffness: 360, damping: 27 }
 const LIFT: ValueAnimationTransition<number> = { type: 'spring', stiffness: 460, damping: 30 }
+/** A piece carried from the fruit to where it is to lie: it sets off gently, is all but there in a third of a second, and stops. */
+const CARRY: ValueAnimationTransition<number> = { type: 'spring', stiffness: 150, damping: 21 }
+
+/** How high a piece is carried: not quite as high as one in hand. */
+const CARRIED = 1.7
+/** How long a piece takes from leaving the fruit to lying on the tray, in ms: the carry comes to rest after some 750, and the piece is then set down. */
+export const FLIGHT = 950
 
 /** A piece in hand is shown this much larger. */
 const NEARER = 0.035
@@ -128,7 +135,7 @@ function Body({ group: g, z, fruit, puzzle, scale, flat, dpr }: BodyProps) {
     })
   }, [g.pieces, g.box, drawnAt, dpr, fruit, puzzle])
 
-  const runs = useRef<AnimationPlaybackControls[]>([])
+  const runs = useRef<{ stop(): void }[]>([])
   const rising = useRef<AnimationPlaybackControls | null>(null)
   const stop = () => {
     runs.current.forEach((run) => run.stop())
@@ -165,11 +172,22 @@ function Body({ group: g, z, fruit, puzzle, scale, flat, dpr }: BodyProps) {
       angle.set(from.angle + (goal.angle - from.angle) * k)
     }
     switch (motion.kind) {
-      case 'deal':
-        // Up out of the fruit, across the tray, and down.
-        runs.current.push(animate(0, 1, { duration: 0.78, delay: motion.delay, ease: [0.2, 0.75, 0.25, 1], onUpdate: along }))
-        raise([0, 2, 2, 1], { duration: 0.86, delay: motion.delay, times: [0, 0.22, 0.72, 1], ease: 'easeOut' })
+      case 'deal': {
+        // Picked up out of the fruit, carried over to its place, and set down there.
+        let stopped = false
+        const carry = animate(0, 1, { ...CARRY, delay: motion.delay, onUpdate: along })
+        runs.current.push({
+          stop: () => {
+            stopped = true
+            carry.stop()
+          },
+        })
+        raise(CARRIED, { ...LIFT, delay: motion.delay })
+        carry.then(() => {
+          if (!stopped) raise(1, SETTLE)
+        })
         break
+      }
       case 'settle':
         runs.current.push(animate(x, goal.x, SETTLE), animate(y, goal.y, SETTLE), animate(angle, goal.angle, SETTLE))
         raise(1, SETTLE)
