@@ -1,0 +1,11 @@
+node_modules
+dist
+*.local
+*.tsbuildinfo
+.vite
+.wrangler
+# 抠好的原图（七十多 MB），游戏用的是 public/fruits 里导出的 WebP
+art
+# 做游戏时参考用的截图，不属于项目
+参考图.jpg
+桃子参考图.jpg
